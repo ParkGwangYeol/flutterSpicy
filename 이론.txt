@@ -1,0 +1,160 @@
+-Stateless Widget
+State가 변하지 않는 위젯
+
+-Widget Tree(설계도) ,
+Element Tree (위젯트리와 렌더트리를 연결해줌 위젯트리와 1:1로 연결해준다.),
+Render Tree (얘도 엘리먼트트리와 1:1 연결)
+
+위젯트리가 리빌드 된다해서 엘리먼트 트리도 리빌드 되지 않는다. (성능부담때문에)
+리빌드 하여서 위치나 타입 속성 등이 일치하면 포인터를 다시 가르켜서 연결해준다.
+
+<과정>
+1.Container Widget이 White->Blue 로 변경
+2. Hot Reload
+3. build method 호출
+4. 위젯 트리 rebuild
+5. Element Tree 링크 업데이트
+6. Render Tree 리렌더링
+
+-Stateless 위젯은 rebuild만을 통해서 새로운 State를 적용가능하다.
+
+=====================================================================================
+
+1. Widget Tree (위젯 트리)
+
+Flutter에서 모든 UI는 위젯으로 구성됩니다.
+Widget Tree는 개발자가 작성한 코드의 구조이며, 불변(immutable) 입니다.
+위젯은 UI의 구성 정보만 제공하는 "설명서(DESCRIPTION)" , 위젯은 상태가 없으며, 변경되면 새로운 위젯 인스턴스를 생성
+
+2. Element Tree (엘리먼트 트리)
+Widget Tree를 기반으로 생성되는 실행 시간 트리 구조
+위젯의 인스턴스를 관리하고, 실제로 화면을 구성
+각 위젯에 대해 생성된 Element는 상태를 유지할 수 있습니다.
+mutable (변경 가능) 하며, 위젯이 다시 빌드될 때 Element는 재사용
+
+위젯과 렌더 객체(RenderObject) 사이를 연결하는 브릿지 역할
+위젯이 다시 빌드되면 Element는 이를 감지하고 렌더 트리에 반영 여부를 판단
+
+3.  Render Tree (렌더 트리)
+실제 화면에 픽셀 단위로 그리기 위한 트리 구조
+RenderObject로 구성되며, 위치 계산, 사이즈 측정, 실제 그리기 등의 역할 수행
+
+WidgetTree (설명서) -> Element Tree (상태 유지 실행 구조) -> Render Tree (화면 렌더링 구조)
+-Widget: UI의 청사진 (immutable)
+-Element: 위젯의 인스턴스이며 상태를 저장하고 위젯과 렌더 객체를 연결 (mutable)
+-RenderObject: 실제 UI를 화면에 그리는 객체
+
+==========================
+stateless나 stateful 둘다 외부에서 데이터가 들어오면 build method가 호출되면서
+위젯 리빌드가 되고 필요한 ui를 다시 리렌더링 하게 된다.
+stateful은 less랑 다르게 내부에 State라는 클래스가 존재한다.
+이 State가 리빌드 함수를 호출한다.
+
+======================================================================================================================
+
+* createState : StatefulWidget과 그 상태(State 객체)를 연결해주는 핵심 메서드
+StatefulWidget이 처음 생성될 때 **해당 위젯의 상태(State 객체)**를 만들어주는 팩토리 메서드
+Flutter가 StatefulWidget을 렌더링하려고 할 때, 내부적으로 createState()를 호출해서 State 인스턴스를 생성
+
+StatefulWidget은 UI의 변화를 반영할 수 있어야 하므로, 별도의 상태(State) 객체가 필요합니다.
+이 상태 객체는 setState()를 통해 UI를 갱신
+
+class MyCounter extends StatefulWidget {
+  @override
+  State<MyCounter> createState() => _MyCounterState();
+}
+
+class _MyCounterState extends State<MyCounter> {
+  int _count = 0;
+
+  void _increment() {
+    setState(() {
+      _count++;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Text('Count: $_count');
+  }
+}
+
+* MyCounter → StatefulWidget (불변 객체)
+* _MyCounterState → 상태를 관리하고 실제 UI를 만드는 객체
+* createState()에서 _MyCounterState를 반환하여 둘을 연결
+
+======================================================================================================================
+final -> 런타임시에 상수화 , const -> 컴파일 시에 상수화
+
+=========================================================================================================
+* Future
+미래에 완료될 작업을 나타내는 객체
+비동기 작업이 성공하면 결과값 반환, 실패하면 에러 반환
+
+* async
+함수 앞에 async를 붙이면 해당 함수 안에서 비동기(await) 코드를 사용할 수 있게 만듭니다. (async 함수는 항상 Future를 반환)
+Future<void> loadData() async {
+  print('로딩 시작');
+  await Future.delayed(Duration(seconds: 2));
+  print('로딩 완료');
+}
+
+* await
+Future가 완료될 때까지 기다렸다가 결과를 사용, await는 항상 async 함수 안에서만 사용 가능
+
+=========================================================
+
+프로그램 : 생명이 없는 것, 하드디스크에 깔려있을뿐 그냥 데이터 뭉치임
+더블클릭해서 실행하면 메모리에 할당되고 이때부터 생명주기를 갖는 프로세스가 된다.
+
+Dart는 싱글 스레드로 동작된다.
+이벤트 루프 (Event Loop)를 통해 효율적으로 운영한다.
+앱 실행하면 isolate라는 프로세스가 실행되는데 이 스레드가 총괄하는 단일스레드이다.
+
+1. FIFO 방식으로 "MicroTask 와 Event 준비" (MicroTask: 이벤트큐로 넘어가기전 아주 짧은 시간동안 비동기적으로 실행되는 것)
+2. main 실행
+3. Event Loop 실행
+- 이벤트루프는 이벤트 처리하기전에 MicroTask 처리
+
+
+=========================================================================
+
+void futureTest() {
+  Future.delayed(Duration(seconds: 3))
+      .then((value) {
+        setState(() {
+          this.result = 'The data is fetched';
+        });
+  });
+}
+setState() 호출이 Flutter 프레임워크에 "이 위젯의 상태가 변경되었으니 다시 그려줘"라고 요청하는 트리거 역할
+
+1. setState() 호출
+Flutter는 해당 StatefulWidget의 상태가 변경되었음을 감지합니다.
+현재 Element Tree에 있는 해당 Element를 마킹(mark)해서 다시 빌드하게 설정합니다.
+
+2. 위젯 트리(Widget Tree)
+build() 메서드가 다시 호출됩니다.
+이때, 새롭게 구성된 Widget Tree가 생성됩니다.
+이 Widget Tree는 **설계도(불변 구조)**입니다.
+
+3. 엘리먼트 트리(Element Tree)
+이전 Widget Tree와 새 Widget Tree를 비교(diffing)합니다.
+가능한 한 기존 Element를 재사용하고, 필요 시 교체하거나 추가합니다.
+
+ 렌더 트리(Render Tree)
+변경된 위젯이 UI에 영향을 주는 경우에만 해당 RenderObject가 업데이트됩니다.
+이 과정에서 레이아웃 → 페인팅 → 히트 테스트 등의 파이프라인이 재실행됩니다.
+
+Text(result)
+처음 result가 null이거나 'loading...'이라면,
+→ 첫 번째 빌드 시 Text 위젯에 해당 텍스트 표시됨
+
+3초 후 setState()가 호출되며 result = 'The data is fetched'로 바뀜
+→ build() 다시 호출됨
+→ Text('The data is fetched')로 새 위젯 생성됨
+→ Element는 Text에 매핑되어 있기 때문에 내용만 바뀌고 구조는 유지됨
+→ RenderObject가 해당 텍스트 변경에 따라 다시 그려짐
+
+=======================================================================================
+
